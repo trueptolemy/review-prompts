@@ -31,7 +31,7 @@ usage() {
     echo "  <agent>     Install skill and commands for this code agent"
     echo "              Available agents: claude, codex, opencode, copilot"
     echo "  <project>   Install skills and commands for this project"
-    echo "              Available projects: iproute, kernel, systemd"
+    echo "              Available projects: iproute, kernel, qemu, systemd"
     echo ""
     echo "Options:"
     echo "  -h, --help  Show this help message and exit"

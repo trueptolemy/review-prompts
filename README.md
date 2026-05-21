@@ -1,6 +1,6 @@
 # Review Prompts for AI-Assisted Code Review
 
-AI-assisted code review prompts for Linux kernel, systemd, and iproute development.
+AI-assisted code review prompts for Linux kernel, systemd, iproute, and QEMU development.
 Works with Claude Code and other AI tools.
 
 ## Quick Start
@@ -17,17 +17,19 @@ executed with `-h|--help` option.
 
 ## Available Commands
 
-| Project | Review | Debug | Verify |
-|---------|--------|-------|--------|
-| Kernel | `/kreview` | `/kdebug` | `/kverify` |
-| systemd | `/systemd-review` | `/systemd-debug` | `/systemd-verify` |
-| iproute | `/iproute-review` | `/iproute-debug` | `/iproute-verify` |
+| Project | Review | Orchestrated Review | Series | Debug | Verify |
+|---------|--------|---------------------|--------|-------|--------|
+| Kernel | `/kreview` | `/korcreview` | `/kseries` | `/kdebug` | `/kverify` |
+| systemd | `/systemd-review` | | | `/systemd-debug` | `/systemd-verify` |
+| iproute | `/iproute-review` | | | `/iproute-debug` | `/iproute-verify` |
+| QEMU | `/qreview` | | `/qseries` | | |
 
 ## Project Documentation
 
 * [Kernel Review Prompts](kernel/README.md) - Linux kernel specific patterns and protocols
 * [systemd Review Prompts](systemd/README.md) - systemd specific patterns and protocols
 * [iproute Review Prompts](iproute/README.md) - iproute specific patterns and protocols
+* [QEMU Review Prompts](qemu/) - QEMU specific patterns for x86, Rust, QOM, QAPI
 
 ## How It Works
 
@@ -40,6 +42,7 @@ The skills detect your working directory and load appropriate context:
 - In a kernel tree: kernel skill loads automatically
 - In a systemd tree: systemd skill loads automatically
 - In an iproute tree: iproute skill loads automatically
+- In a QEMU tree: qemu skill loads automatically
 
 ## Structure
 
@@ -65,6 +68,15 @@ review-prompts/
 │   ├── scripts/              # Setup script
 │   ├── patterns/             # Bug pattern documentation
 │   └── *.md                  # Subsystem and protocol files
+│
+├── qemu/                     # QEMU prompts (x86, Rust, QOM, QAPI)
+│   ├── skills/               # Skill template
+│   ├── slash-commands/       # /qreview, /qseries
+│   ├── subsystem/            # x86.md, rust.md, qom.md, qapi.md
+│   ├── reference/            # Source-attributed reference versions
+│   │   └── subsystem/        # Per-module reference guides
+│   ├── review-core.md        # Main analysis protocol
+│   └── technical-patterns.md # Cross-cutting technical knowledge
 │
 └── README.md                  # This file
 ```
