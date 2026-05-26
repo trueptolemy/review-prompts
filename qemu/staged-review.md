@@ -28,6 +28,11 @@ execution order:
 3. **Stage 0** extends Task 0+2 with explicit guide-matching audit. Run it
    after Task 2 to refine `CHANGE-N` granularity and record guide coverage.
 
+  In the orchestrated workflow (`agent/orc.md`), Stage 0 is intentionally
+  split across agents: `agent/context.md` performs Task 2 and creates
+  `CHANGE-N` units, then each `agent/review.md` instance completes Stage 0 by
+  running guide matching and writing `CHANGE-N-stage-0.json`.
+
 4. **Stage execution order per `CHANGE-N`**:
   - Stage 0 (guide/change selection)
   - Stage 1 (execution-flow/configuration reachability gate)

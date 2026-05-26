@@ -22,7 +22,7 @@ executed with `-h|--help` option.
 | Kernel | `/kreview` | `/korcreview` | `/korcreview --staged` | `/kseries` | `/kdebug` | `/kverify` |
 | systemd | `/systemd-review` | | | | `/systemd-debug` | `/systemd-verify` |
 | iproute | `/iproute-review` | | | | `/iproute-debug` | `/iproute-verify` |
-| QEMU | `/qreview` | | `/qreview --staged` | `/qseries` | | |
+| QEMU | `/qreview` | `/qorcreview --staged` | `/qreview --staged` | `/qseries` | | |
 
 ## Project Documentation
 
