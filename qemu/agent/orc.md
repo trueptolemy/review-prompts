@@ -140,6 +140,12 @@ Model: sonnet
 Prompt: Review one QEMU series commit with the orchestrated staged workflow.
         Read <prompt_dir>/agent/orc.md and execute it in single patch mode.
         Do not enable --series recursively.
+        You are a per-commit orchestrator, not the code reviewer. You MUST use
+        the Task tool to launch the single-patch child agents described by
+        agent/orc.md: context, one review agent per CHANGE-N, lore, fixes, and
+        report. Do not inspect source code to perform your own deep regression
+        analysis, do not collapse the workflow into your own answer, and do not
+        synthesize review-metadata.json without child-agent result files.
         If nested Task/subagent execution is unavailable, fail loudly and do
         not write a success-shaped review-metadata.json. The parent series
         orchestrator will retry this commit in serial top-level mode.
@@ -236,6 +242,13 @@ Use this section when `--series` is not provided, including per-commit tasks
 spawned by series mode.
 
 Agent: `<prompt_dir>/agent/context.md`
+
+In single patch mode, the orchestrator still does not perform deep code review
+itself. It coordinates child agents and verifies their artifacts. When Task is
+available, it MUST use Task for context creation, every `CHANGE-N` review, lore,
+fixes, and report aggregation. Direct inline execution is only the fallback for a
+top-level orchestrator that has no Task/subagent support; a per-commit worker in
+series fast path must fail loudly instead so the parent can retry with Step S2b.
 
 Use:
 
