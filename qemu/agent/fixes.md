@@ -18,6 +18,9 @@ or regression tracking.
 
 ## Step 1: Load context
 
+Use the provided context directory as `<context_dir>`. If no context directory is
+provided, use `./review-context/`.
+
 Read:
 
 - `<context_dir>/commit-message.json`

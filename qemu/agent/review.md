@@ -24,6 +24,9 @@ You will be given:
 
 ## Phase 1: Load base context
 
+Use the provided context directory as `<context_dir>`. If no context directory is
+provided, use `./review-context/`.
+
 Load these files first:
 
 - `<context_dir>/commit-message.json`
@@ -100,7 +103,7 @@ Write `<context_dir>/CHANGE-N-review-result.json` with this schema:
   "guides_loaded": ["subsystem/qapi.md"],
   "staged": true,
   "stage_artifacts": [
-    "review-context/staged/CHANGE-1-stage-0.json"
+    "<context_dir>/staged/CHANGE-1-stage-0.json"
   ],
   "regressions": [
     {

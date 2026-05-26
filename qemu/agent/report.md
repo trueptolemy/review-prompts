@@ -16,10 +16,15 @@ review, deduplication, and false-positive filtering.
 You will be given:
 
 1. Context directory: `<context_dir>/`
-2. Prompt directory
-3. Staged protocol path
+2. Report output directory, normally `.`
+3. Prompt directory
+4. Staged protocol path
 
 ## Step 1: Load results
+
+Use the provided context directory as `<context_dir>` and the provided report
+output directory as `<report_output_dir>`. If they are not provided, use
+`./review-context/` and `.`.
 
 Use Glob to find:
 
@@ -58,7 +63,7 @@ urgent > high > medium > low
 
 ## Step 3: Write review-metadata.json
 
-Always write `./review-metadata.json`:
+Always write `<report_output_dir>/review-metadata.json`:
 
 ```json
 {
@@ -78,7 +83,7 @@ Always write `./review-metadata.json`:
 
 ## Step 4: Write review-inline.txt when issues exist
 
-If no issues exist, do not create `review-inline.txt`.
+If no issues exist, do not create `<report_output_dir>/review-inline.txt`.
 
 When issues exist, write a QEMU mailing-list style plain text report.
 Wrap lines at 78 characters:
@@ -118,6 +123,6 @@ QEMU REPORT COMPLETE
 Issues found: <count>
 Highest severity: <none|low|medium|high|urgent>
 Output files:
-- ./review-metadata.json
-- ./review-inline.txt (if issues found)
+- <report_output_dir>/review-metadata.json
+- <report_output_dir>/review-inline.txt (if issues found)
 ```

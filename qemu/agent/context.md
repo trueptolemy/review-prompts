@@ -47,6 +47,10 @@ explicitly asks for every commit. Also capture the range list:
 git log --reverse --format='%H %s' base..head
 ```
 
+When invoked by series mode, the commit reference is already one specific commit.
+Do not expand the whole series again; use the optional git range only as
+later-fix context.
+
 For a patch file, copy its contents into `change.diff` and mark commit fields as
 unknown when they cannot be parsed.
 
