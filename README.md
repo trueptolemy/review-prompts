@@ -17,12 +17,12 @@ executed with `-h|--help` option.
 
 ## Available Commands
 
-| Project | Review | Orchestrated Review | Series | Debug | Verify |
-|---------|--------|---------------------|--------|-------|--------|
-| Kernel | `/kreview` | `/korcreview` | `/kseries` | `/kdebug` | `/kverify` |
-| systemd | `/systemd-review` | | | `/systemd-debug` | `/systemd-verify` |
-| iproute | `/iproute-review` | | | `/iproute-debug` | `/iproute-verify` |
-| QEMU | `/qreview` | | `/qseries` | | |
+| Project | Review | Orchestrated Review | Staged Review | Series | Debug | Verify |
+|---------|--------|---------------------|---------------|--------|-------|--------|
+| Kernel | `/kreview` | `/korcreview` | `/korcreview --staged` | `/kseries` | `/kdebug` | `/kverify` |
+| systemd | `/systemd-review` | | | | `/systemd-debug` | `/systemd-verify` |
+| iproute | `/iproute-review` | | | | `/iproute-debug` | `/iproute-verify` |
+| QEMU | `/qreview` | | `/qreview --staged` | `/qseries` | | |
 
 ## Project Documentation
 
