@@ -105,6 +105,8 @@ Create `./review-context/series/index.json`:
   "series-review": true,
   "range": "<base>..<head>",
   "head": "<head sha>",
+  "parallel-commit-review": true,
+  "fallback-reason": null,
   "commits": [
     {
       "ordinal": 1,
@@ -125,8 +127,10 @@ the last commit.
 ### Step S2: Launch per-commit workflows in parallel
 
 Default `--max-parallel-commits` is `4`. If the user supplies a value, respect
-it. If no subagents are available, run the same per-commit workflows directly in
-series order; do not skip review.
+it. This is the fast path. It assumes a per-commit worker can run the normal
+single-patch QEMU orc flow, including its own Phase 2 Task agents.
+
+If top-level subagents are unavailable, skip this fast path and use Step S2b.
 
 For each commit, launch one Task:
 
@@ -136,6 +140,9 @@ Model: sonnet
 Prompt: Review one QEMU series commit with the orchestrated staged workflow.
         Read <prompt_dir>/agent/orc.md and execute it in single patch mode.
         Do not enable --series recursively.
+        If nested Task/subagent execution is unavailable, fail loudly and do
+        not write a success-shaped review-metadata.json. The parent series
+        orchestrator will retry this commit in serial top-level mode.
 
         Commit reference: <commit_sha>
         Prompt directory: <prompt_dir>
@@ -150,6 +157,44 @@ Launch as many commit tasks in parallel as the concurrency limit allows. The
 commit tasks must not share `./review-context/` directly; they must write only to
 their assigned commit directory to avoid races.
 
+### Step S2b: Fallback to serial commits with original orc parallelism
+
+Use this fallback when:
+
+- top-level subagents are unavailable for commit workers
+- any commit worker reports nested Task/subagent execution is unavailable
+- any commit worker fails before writing expected outputs
+- Step S3 finds missing required output files
+
+Do not fall back to fully sequential `context -> CHANGE-N -> lore -> fixes ->
+report` inside a commit worker when the parent orchestrator can still launch
+subagents. The priority is to preserve parent-orchestrated single-patch Phase 2
+parallelism (`CHANGE-N`, lore, and fixes tasks in parallel) and give up only
+outer commit-worker parallelism.
+
+For each failed or not-yet-reviewed commit, in series order:
+
+1. Set `context_dir` and `report_output_dir` to that commit's
+   `./review-context/series/NNNN-<shortsha>/` directory.
+2. Execute the "Single patch mode" phases below directly from this parent series
+   orchestrator, with `--series` disabled.
+3. Pass that commit's `later_fix_range` as `git_range_for_fixes`.
+4. In Phase 2, still launch `CHANGE-N` review agents, lore, and fixes in
+   parallel from this parent orchestrator when subagents are available.
+
+Only if subagents are unavailable even to the parent orchestrator may the
+single-patch mode use its direct sequential fallback. Never treat missing result
+files as "no issues".
+
+Record the fallback in `./review-context/series/index.json`:
+
+```json
+{
+  "parallel-commit-review": false,
+  "fallback-reason": "<nested subagents unavailable|commit worker failed|missing result files>"
+}
+```
+
 ### Step S3: Verify per-commit outputs
 
 For every commit listed in `series/index.json`, verify:
@@ -161,6 +206,8 @@ For every commit listed in `series/index.json`, verify:
 - `<commit_dir>/review-inline.txt` exists when that commit reported issues
 
 A missing metadata file is an agent failure, not "no issues found".
+If any required output is missing after the fast path, run Step S2b for the
+affected commit before generating the series report.
 
 ### Step S4: Generate the series report
 
@@ -309,7 +356,10 @@ Prompt: Check Fixes/stable metadata for this QEMU patch.
 
 If subagents are available, launch Phase 2 agents in parallel. If not, run the
 same prompts directly in this order: all `CHANGE-N` reviews, lore, fixes. Do not
-skip agents merely because subagents are unavailable.
+skip agents merely because subagents are unavailable. For a per-commit worker
+spawned by series fast path, do not use this direct fallback when only nested
+subagents are unavailable; fail loudly so the parent series orchestrator can
+retry the commit using Step S2b and preserve Phase 2 parallelism.
 
 After Phase 2 completes, verify result files exist:
 

@@ -69,15 +69,60 @@ For each commit in `index.json`:
 Use the severity ordering defined in `qemu/review-core.md` (Task 7, Severity
 levels) when calculating `highest-severity`.
 
+Also include review strategy metadata from series index:
+- total commits reviewed
+- commits with issues
+- total issues found
+- highest severity across all commits
+- per-commit issue counts and highest severity
+- whether the series used commit-level parallel review or fell back to serial
+  top-level commit review
+
 ### Step 3: Update series-metadata.json
 
 Write the updated `<series_root>/series-metadata.json` preserving all
 existing fields (range, project, commits list, etc.) and updating only:
+- `commits-analyzed` (count of commits in current index.json run)
 - `commits-with-issues`
 - `issues-found`
 - `highest-severity`
 - `staged-review`
+- `parallel-commit-review` (copied from series index)
+- `fallback-reason` (copied from series index when present; else `null`)
 - The matching commit entry/entries in `commit_results`
+
+Metadata schema example:
+
+```json
+{
+  "project": "qemu",
+  "staged-review": true,
+  "series-review": true,
+  "range": "<base>..<head>",
+  "commits-analyzed": 0,
+  "commits-with-issues": 0,
+  "issues-found": 0,
+  "highest-severity": "none|low|medium|high|urgent",
+  "parallel-commit-review": true,
+  "fallback-reason": null,
+  "commit_results": [
+    {
+      "ordinal": 1,
+      "sha": "<sha>",
+      "subject": "<subject>",
+      "issues-found": 0,
+      "highest-severity": "none|low|medium|high|urgent",
+      "metadata": "<commit_dir>/review-metadata.json",
+      "inline": "<commit_dir>/review-inline.txt or null"
+    }
+  ]
+}
+```
+
+Set `parallel-commit-review` from the series index. It is `false` when the
+orchestrator gave up outer commit-level parallelism and reviewed commits one by
+one to preserve the original single-patch orc Phase 2 parallelism. Copy
+`fallback-reason` from the series index when present.
 
 ### Step 4: Update series-review-inline.txt
 
@@ -127,11 +172,11 @@ Series total commits: <count>
   - Commits with issues: <count>
   - Total issues: <count>
   - Highest severity: <none|low|medium|high|urgent>
+  - Review strategy: <parallel commit review|serial commit review (fallback reason: <reason>)>
 
 Updated commits:
   <NNNN> <short_sha>: <old-issues> -> <new-issues> issues (<severity>)
   ...
-
 Output files:
   - <series_root>/series-metadata.json  (updated)
   - <series_root>/series-review-inline.txt  (updated)
