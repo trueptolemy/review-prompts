@@ -1,7 +1,7 @@
 ---
 name: qemu-lore-checker
 description: Checks qemu-devel discussion and prior patch versions for unresolved technical concerns
-tools: Read, Write, Glob, mcp__plugin_semcode_semcode__lore_search
+tools: Read, Write, Glob, Bash, mcp__plugin_semcode_semcode__lore_search
 model: sonnet
 ---
 
@@ -41,6 +41,16 @@ Extract subject, author, links, and files changed.
 
 ## Step 2: Search qemu-devel
 
+Prefer `lore_search` when it is available. If `lore_search` is not available or
+fails because the semcode MCP server is not configured, fall back to `Bash` with
+`curl` against lore.kernel.org directly. Do not use `fetch_webpage` for lore.
+
+If the commit message has `Link:` tags, inspect those linked discussions first.
+For lore.kernel.org links, fetch the linked message and its thread before doing
+subject search.
+
+### Step 2.1: Preferred path with `lore_search`
+
 If `lore_search` is available, search lore.kernel.org for qemu-devel messages:
 
 1. Search by exact subject without `[PATCH vN]` prefixes.
@@ -48,7 +58,78 @@ If `lore_search` is available, search lore.kernel.org for qemu-devel messages:
 3. Fetch direct replies for candidate patch messages.
 4. Read technical review comments and author responses.
 
-If the commit message has `Link:` tags, inspect those linked discussions first.
+Use `lore_search` with:
+
+```text
+subject_patterns: ["<subject without [PATCH vN] prefix>"]
+from_patterns: ["<author name or email>"]
+show_thread: false
+verbose: false
+```
+
+For each candidate message ID found, fetch replies with:
+
+```text
+message_id: "<message-id>"
+show_replies: true
+show_thread: false
+verbose: true
+```
+
+### Step 2.2: Fallback path with `Bash`/`curl`
+
+Use this path only when `lore_search` is unavailable or fails due to missing MCP
+configuration.
+
+1. Search qemu-devel by exact subject without `[PATCH vN]` prefixes:
+
+   ```bash
+   curl --fail --location --silent --show-error --max-time 30 \
+        --user-agent 'review-prompts-qemu-lore-checker/1.0' \
+        --get --data-urlencode "q=s:\"<subject>\"" \
+        'https://lore.kernel.org/qemu-devel/'
+   ```
+
+2. If exact subject search finds no patch messages, retry without subject-field
+   restriction:
+
+   ```bash
+   curl --fail --location --silent --show-error --max-time 30 \
+        --user-agent 'review-prompts-qemu-lore-checker/1.0' \
+        --get --data-urlencode "q=<subject>" \
+        'https://lore.kernel.org/qemu-devel/'
+   ```
+
+3. Parse search result links for candidate message IDs. Candidate patch links
+   look like:
+
+   ```text
+   href="20260604025546.19378-7-zide.chen@intel.com/"
+   href="20260304180713.360471-14-zide.chen@intel.com/"
+   ```
+
+   Ignore `Re:` replies during candidate patch selection unless no original
+   patch email is found.
+
+4. For each candidate patch message, fetch both the raw message and full thread:
+
+   ```bash
+   curl --fail --location --silent --show-error --max-time 30 \
+        --user-agent 'review-prompts-qemu-lore-checker/1.0' \
+        'https://lore.kernel.org/qemu-devel/<message-id>/raw'
+
+   curl --fail --location --silent --show-error --max-time 30 \
+        --user-agent 'review-prompts-qemu-lore-checker/1.0' \
+        'https://lore.kernel.org/qemu-devel/<message-id>/t.mbox.gz' | gzip -dc
+   ```
+
+5. Read the thread mbox for review comments and author responses. Prefer
+   comments from maintainers and domain reviewers. Track which patch version each
+   comment belongs to by reading the subject prefix such as `[PATCH v3 05/13]`.
+
+6. If curl cannot reach lore.kernel.org, still write `LORE-result.json` with
+   `"search_completed": false`, empty `issues`, and an `"error"` string that
+   explains the network or HTTP failure.
 
 ## Step 3: Classify comments
 
