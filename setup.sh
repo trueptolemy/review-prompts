@@ -29,7 +29,7 @@ usage() {
     echo ""
     echo "Arguments:"
     echo "  <agent>     Install skill and commands for this code agent"
-    echo "              Available agents: claude, codex, opencode"
+    echo "              Available agents: claude, codex, opencode, copilot"
     echo "  <project>   Install skills and commands for this project"
     echo "              Available projects: iproute, kernel, systemd"
     echo ""
@@ -77,8 +77,17 @@ install_project() {
         for cmd_file in "$src_commands"/*.md; do
             if [ -f "$cmd_file" ]; then
                 local cmd_name=$(basename "$cmd_file")
+                local cmd_base="${cmd_name%.md}"
                 sed "s|{{REVIEW_DIR}}|$project_dir|g" "$cmd_file" > "$COMMANDS_DIR/$cmd_name"
-                echo "  /${cmd_name%.md}"
+                echo "  /${cmd_base}"
+
+                # Some agents (e.g. copilot) discover commands only as skills.
+                if [ "${INSTALL_COMMANDS_AS_SKILLS:-false}" = "true" ]; then
+                    local cmd_skill_dir="$SKILL_BASE_DIR/$cmd_base"
+                    mkdir -p "$cmd_skill_dir"
+                    sed "s|{{REVIEW_DIR}}|$project_dir|g" "$cmd_file" > "$cmd_skill_dir/$SKILL_FILE_NAME"
+                    echo "    (also installed as skill)"
+                fi
             fi
         done
     fi
