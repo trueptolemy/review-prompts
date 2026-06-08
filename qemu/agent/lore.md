@@ -53,10 +53,10 @@ subject search.
 
 If `lore_search` is available, search lore.kernel.org for qemu-devel messages:
 
-1. Search by exact subject without `[PATCH vN]` prefixes.
+1. Search by exact subject without `[PATCH vN]` prefixes to find ALL versions.
 2. Filter by author when possible.
-3. Fetch direct replies for candidate patch messages.
-4. Read technical review comments and author responses.
+3. For EACH version found (v1, v2, v3, ...), fetch the complete thread.
+4. Read technical review comments and author responses across all versions.
 
 Use `lore_search` with:
 
@@ -67,14 +67,18 @@ show_thread: false
 verbose: false
 ```
 
-For each candidate message ID found, fetch replies with:
+For each candidate message ID found (including all prior versions), fetch the
+complete thread with replies:
 
 ```text
 message_id: "<message-id>"
 show_replies: true
-show_thread: false
+show_thread: true
 verbose: true
 ```
+
+Process all versions chronologically (v1 -> v2 -> v3 -> ...) to track how
+concerns were addressed across iterations.
 
 ### Step 2.2: Fallback path with `Bash`/`curl`
 
@@ -100,8 +104,8 @@ configuration.
         'https://lore.kernel.org/qemu-devel/'
    ```
 
-3. Parse search result links for candidate message IDs. Candidate patch links
-   look like:
+3. Parse search result links for ALL patch version message IDs. Candidate patch
+   links look like:
 
    ```text
    href="20260604025546.19378-7-zide.chen@intel.com/"
@@ -109,23 +113,27 @@ configuration.
    ```
 
    Ignore `Re:` replies during candidate patch selection unless no original
-   patch email is found.
+   patch email is found. Collect all versions (v1, v2, v3, ...) by examining
+   the subject line in each result.
 
-4. For each candidate patch message, fetch both the raw message and full thread:
+4. For each patch version found, fetch the complete thread mbox to capture all
+   discussion replies:
 
    ```bash
-   curl --fail --location --silent --show-error --max-time 30 \
-        --user-agent 'review-prompts-qemu-lore-checker/1.0' \
-        'https://lore.kernel.org/qemu-devel/<message-id>/raw'
-
    curl --fail --location --silent --show-error --max-time 30 \
         --user-agent 'review-prompts-qemu-lore-checker/1.0' \
         'https://lore.kernel.org/qemu-devel/<message-id>/t.mbox.gz' | gzip -dc
    ```
 
-5. Read the thread mbox for review comments and author responses. Prefer
+   The `/t.mbox.gz` endpoint returns the entire thread including all nested
+   replies, which ensures no review comment is missed.
+
+5. Read each thread mbox for review comments and author responses. Prefer
    comments from maintainers and domain reviewers. Track which patch version each
    comment belongs to by reading the subject prefix such as `[PATCH v3 05/13]`.
+
+   Process versions chronologically (v1 -> v2 -> v3 -> ...) to understand how
+   concerns evolved and whether earlier concerns were addressed in later versions.
 
 6. If curl cannot reach lore.kernel.org, still write `LORE-result.json` with
    `"search_completed": false`, empty `issues`, and an `"error"` string that
